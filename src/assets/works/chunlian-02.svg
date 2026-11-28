@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1100" viewBox="0 0 300 1100">
+  
+  <defs>
+    <filter id="p">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>
+      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.07 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+      <feBlend in="SourceGraphic" mode="multiply"/>
+    </filter>
+  </defs>
+  <rect width="100%" height="100%" fill="#b42a20"/>
+  <rect width="100%" height="100%" fill="#b42a20" filter="url(#p)"/>
+  <rect x="18" y="18" width="264" height="1064" fill="none" stroke="#d9b46a" stroke-width="2" opacity="0.7"/>
+  <g fill="#111"><text x="150" y="190" font-family="'Noto Serif TC','Songti TC','PMingLiU','MingLiU',serif" font-size="110" text-anchor="middle">春</text><text x="150" y="324.2" font-family="'Noto Serif TC','Songti TC','PMingLiU','MingLiU',serif" font-size="110" text-anchor="middle">滿</text><text x="150" y="458.4" font-family="'Noto Serif TC','Songti TC','PMingLiU','MingLiU',serif" font-size="110" text-anchor="middle">乾</text><text x="150" y="592.5999999999999" font-family="'Noto Serif TC','Songti TC','PMingLiU','MingLiU',serif" font-size="110" text-anchor="middle">坤</text><text x="150" y="726.8" font-family="'Noto Serif TC','Songti TC','PMingLiU','MingLiU',serif" font-size="110" text-anchor="middle">福</text><text x="150" y="861" font-family="'Noto Serif TC','Songti TC','PMingLiU','MingLiU',serif" font-size="110" text-anchor="middle">滿</text><text x="150" y="995.1999999999999" font-family="'Noto Serif TC','Songti TC','PMingLiU','MingLiU',serif" font-size="110" text-anchor="middle">門</text></g>
+  <text x="284" y="1086" font-family="Georgia,serif" font-size="14" fill="#f1d9a4" text-anchor="end" letter-spacing="2" opacity="0.6">SAMPLE 範例</text>
+</svg>

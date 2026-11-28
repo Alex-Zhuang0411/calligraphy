@@ -1,0 +1,116 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Bi from '../../components/Bi.astro';
+import WorkCard from '../../components/WorkCard.astro';
+import { categories } from '../../site.config';
+
+const works = (await getCollection('works')).sort(
+  (a, b) => (b.data.year ?? 0) - (a.data.year ?? 0) || b.data.order - a.data.order,
+);
+const filters = [{ key: 'all', zh: '全部', en: 'All' }, ...Object.entries(categories).map(([key, c]) => ({ key, ...c }))];
+---
+
+<Base title="作品集" description="春聯、心經框與客製書法作品集。">
+  <section class="section">
+    <div class="container">
+      <Bi as="h1" class="section-title" zh="作品集" en="Works" />
+
+      <div class="filters" role="group" aria-label="作品分類">
+        {
+          filters.map((f) => (
+            <button type="button" data-filter={f.key} aria-pressed={f.key === 'all' ? 'true' : 'false'} class="bi center">
+              <span class="zh">{f.zh}</span>
+              <span class="en" lang="en">{f.en}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="grid">
+        {works.map((w) => <WorkCard work={w} />)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.filters button');
+  const cards = document.querySelectorAll<HTMLElement>('.grid [data-category]');
+
+  function apply(key: string) {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === key)));
+    cards.forEach((c) => {
+      c.hidden = key !== 'all' && c.dataset.category !== key;
+    });
+  }
+
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const key = b.dataset.filter ?? 'all';
+      apply(key);
+      const u = new URL(location.href);
+      if (key === 'all') u.searchParams.delete('c');
+      else u.searchParams.set('c', key);
+      history.replaceState(null, '', u);
+    }),
+  );
+
+  const initial = new URLSearchParams(location.search).get('c');
+  if (initial && [...buttons].some((b) => b.dataset.filter === initial)) apply(initial);
+</script>
+
+<style>
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: clamp(40px, 6vw, 64px);
+  }
+  .filters button {
+    font: inherit;
+    font-size: 15px;
+    letter-spacing: 0.15em;
+    color: var(--ivory);
+    background: none;
+    border: 1px solid var(--line);
+    padding: 0.6em 1.5em;
+    cursor: pointer;
+    transition:
+      border-color 0.3s ease,
+      color 0.3s ease,
+      background 0.3s ease;
+  }
+  .filters button .en {
+    color: var(--mute);
+  }
+  .filters button:hover {
+    border-color: var(--gold);
+  }
+  .filters button[aria-pressed='true'] {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .filters button[aria-pressed='true'] .en {
+    color: var(--ink);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(32px, 4vw, 56px) clamp(24px, 3vw, 40px);
+  }
+  .grid :global([hidden]) {
+    display: none;
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

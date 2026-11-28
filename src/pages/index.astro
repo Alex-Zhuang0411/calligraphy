@@ -1,0 +1,222 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Bi from '../components/Bi.astro';
+import ContactButton from '../components/ContactButton.astro';
+import ServiceList from '../components/ServiceList.astro';
+import WorkCard from '../components/WorkCard.astro';
+import { site, url } from '../site.config';
+
+const all = (await getCollection('works')).sort((a, b) => b.data.order - a.data.order);
+const featured = all.filter((w) => w.data.featured).slice(0, 3);
+const heroWork = featured.find((w) => w.data.category === 'heartsutra') ?? featured[0] ?? all[0];
+---
+
+<Base>
+  <!-- 主視覺 -->
+  <section class="hero">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <div class="hero-text">
+        <p class="kicker reveal">書法代寫 · <span lang="en">Calligraphy Commissions</span></p>
+        <h1 class="reveal d1">
+          <span class="bi">
+            <span class="zh">{site.tagline.zh}</span>
+            <span class="en" lang="en">{site.tagline.en}</span>
+          </span>
+        </h1>
+        <div class="actions reveal d2">
+          <ContactButton solid />
+          <a class="btn" href={url('/works')}>
+            <span>瀏覽作品</span>
+            <span class="en" lang="en">View Works</span>
+          </a>
+        </div>
+      </div>
+
+      {
+        heroWork && (
+          <a class="hero-art reveal d3" href={url(`/works/${heroWork.id}`)}>
+            <Image src={heroWork.data.image} alt={heroWork.data.alt ?? heroWork.data.title} widths={[480, 960]} sizes="(max-width: 900px) 90vw, 480px" loading="eager" />
+            <span class="caption">{heroWork.data.title}</span>
+          </a>
+        )
+      }
+    </div>
+  </section>
+
+  <!-- 服務 -->
+  <section class="section">
+    <div class="container">
+      <Bi as="h2" class="section-title" zh="服務項目" en="Services" />
+      <ServiceList />
+    </div>
+  </section>
+
+  <!-- 精選作品 -->
+  <section class="section">
+    <div class="container">
+      <div class="head-row">
+        <Bi as="h2" class="section-title" zh="精選作品" en="Selected Works" />
+        <a class="link" href={url('/works')}>全部作品 <span lang="en">All works</span> →</a>
+      </div>
+      <div class="grid">
+        {featured.map((w) => <WorkCard work={w} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- 委託 -->
+  <section class="section cta">
+    <div class="container cta-inner">
+      <div class="ornament"><span></span></div>
+      <Bi as="h2" center class="cta-title" zh="有想寫的字，歡迎來聊聊" en="Have words in mind? Let's talk." />
+      <p class="cta-desc">尺寸、字數、書體與裝裱方式都會影響價格，請直接私訊詢價。</p>
+      <p class="en" lang="en">Pricing depends on size, length, script and framing — message me for a quote.</p>
+      <ContactButton solid />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    margin-top: -84px;
+    padding: calc(84px + clamp(48px, 8vw, 110px)) 0 clamp(72px, 10vw, 130px);
+  }
+  .glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(60% 50% at 78% 45%, rgba(200, 169, 106, 0.14), transparent 70%),
+      radial-gradient(40% 40% at 10% 90%, rgba(200, 169, 106, 0.06), transparent 70%);
+    pointer-events: none;
+  }
+  .hero-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: clamp(40px, 6vw, 90px);
+    align-items: center;
+  }
+  .kicker {
+    color: var(--gold);
+    font-size: 14px;
+    letter-spacing: 0.35em;
+    margin-bottom: 28px;
+  }
+  .kicker span {
+    font-family: var(--en);
+    font-size: calc(var(--en-ratio) * 1em);
+  }
+  h1 {
+    font-size: clamp(2rem, 4.4vw, 3.3rem);
+    line-height: 1.55;
+    letter-spacing: 0.12em;
+  }
+  h1 .en {
+    margin-top: 0.6em;
+    font-style: italic;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: clamp(36px, 5vw, 56px);
+  }
+  .hero-art {
+    position: relative;
+    justify-self: end;
+    width: 100%;
+    max-width: 480px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    background: var(--ink-2);
+  }
+  .hero-art::before {
+    content: '';
+    position: absolute;
+    inset: -10px 10px 10px -10px;
+    border: 1px solid var(--gold-dim);
+    pointer-events: none;
+  }
+  .caption {
+    display: block;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--mute);
+    letter-spacing: 0.2em;
+    text-align: right;
+  }
+
+  .head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+  }
+  .link {
+    color: var(--gold);
+    font-size: 14px;
+    letter-spacing: 0.15em;
+    margin-bottom: clamp(40px, 6vw, 64px);
+    white-space: nowrap;
+  }
+  .link span {
+    font-family: var(--en);
+    font-size: calc(var(--en-ratio) * 1em);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(24px, 3vw, 40px);
+  }
+
+  .cta {
+    background: radial-gradient(50% 70% at 50% 100%, rgba(200, 169, 106, 0.1), transparent 70%);
+  }
+  .cta-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .cta-inner :global(.cta-title) {
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    letter-spacing: 0.18em;
+    margin: 36px 0 24px;
+  }
+  .cta-desc {
+    color: var(--ivory);
+    opacity: 0.85;
+  }
+  .cta-inner :global(.btn) {
+    margin-top: 40px;
+  }
+
+  @media (max-width: 900px) {
+    .hero-inner {
+      grid-template-columns: 1fr;
+    }
+    .hero-art {
+      justify-self: center;
+      width: calc(100% - 10px);
+      margin-left: 10px;
+    }
+    .grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+    .head-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+  }
+</style>

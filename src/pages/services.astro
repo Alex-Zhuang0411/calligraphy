@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import Bi from '../components/Bi.astro';
+import ContactButton from '../components/ContactButton.astro';
+import ServiceList from '../components/ServiceList.astro';
+import { steps } from '../data/services';
+---
+
+<Base title="服務與委託" description="春聯、心經框、客製書法委託流程與詢價方式。">
+  <section class="section">
+    <div class="container">
+      <Bi as="h1" class="section-title" zh="服務項目" en="Services" />
+      <ServiceList />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <Bi as="h2" class="section-title" zh="委託流程" en="How It Works" />
+      <ol class="steps">
+        {
+          steps.map((s, i) => (
+            <li>
+              <span class="num" lang="en">0{i + 1}</span>
+              <div class="bi title">
+                <span class="zh">{s.zh}</span>
+                <span class="en" lang="en">{s.en}</span>
+              </div>
+              <p>{s.desc}</p>
+              <p class="en" lang="en">{s.descEn}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container price">
+      <div class="ornament"><span></span></div>
+      <Bi as="h2" center class="price-title" zh="價格與詢價" en="Pricing" />
+      <p>價格依尺寸、字數、書體、紙材與裝裱方式而定，每件作品都會個別報價。</p>
+      <p class="en" lang="en">Every piece is quoted individually, based on size, length, script, paper and framing.</p>
+      <p class="note">春節前為春聯旺季，建議提早預約。</p>
+      <p class="en" lang="en">Spring couplets are in high demand before Lunar New Year — please book early.</p>
+      <ContactButton solid />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(24px, 3vw, 40px);
+  }
+  .steps li {
+    border-top: 1px solid var(--gold);
+    padding-top: 24px;
+  }
+  .num {
+    font-family: var(--en);
+    font-size: 2.4rem;
+    color: var(--gold);
+    line-height: 1;
+    letter-spacing: 0.05em;
+  }
+  .title {
+    font-size: 19px;
+    letter-spacing: 0.15em;
+    margin: 18px 0 12px;
+  }
+  .steps p:not(.en) {
+    opacity: 0.85;
+  }
+  .price {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .price :global(.price-title) {
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    letter-spacing: 0.2em;
+    margin: 36px 0 24px;
+  }
+  .note {
+    margin-top: 24px;
+    color: var(--gold);
+  }
+  .price :global(.btn) {
+    margin-top: 40px;
+  }
+  @media (max-width: 900px) {
+    .steps {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .steps {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,16 @@
+---
+// 中英雙語標題：中文在上、英文在下（英文字級 = 中文 × 0.75）
+interface Props {
+  zh: string;
+  en?: string;
+  as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'div';
+  center?: boolean;
+  class?: string;
+}
+const { zh, en, as: Tag = 'div', center = false, class: className = '' } = Astro.props;
+---
+
+<Tag class:list={['bi', { center }, className]}>
+  <span class="zh">{zh}</span>
+  {en && <span class="en" lang="en">{en}</span>}
+</Tag>

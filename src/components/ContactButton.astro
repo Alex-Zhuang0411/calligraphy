@@ -1,0 +1,12 @@
+---
+import { contactUrl, contactLabel } from '../site.config';
+interface Props {
+  solid?: boolean;
+}
+const { solid = false } = Astro.props;
+---
+
+<a class:list={['btn', { solid }]} href={contactUrl} target="_blank" rel="noopener">
+  <span>{contactLabel.zh}</span>
+  <span class="en" lang="en">{contactLabel.en}</span>
+</a>
