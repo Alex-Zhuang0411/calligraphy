@@ -1,0 +1,74 @@
+---
+import { site, url, contactUrl, contactLabel } from '../site.config';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container inner">
+    <div class="ornament"><span></span></div>
+
+    <div class="bi center name">
+      <span class="zh">{site.name.zh}</span>
+      <span class="en" lang="en">{site.name.en}</span>
+    </div>
+
+    <div class="links">
+      <a href={contactUrl} target="_blank" rel="noopener" class="bi center">
+        <span class="zh">{contactLabel.zh}</span>
+        <span class="en" lang="en">{contactLabel.en}</span>
+      </a>
+      <a href={site.instagram.url} target="_blank" rel="noopener" class="bi center">
+        <span class="zh">Instagram</span>
+        <span class="en" lang="en">@{site.instagram.handle}</span>
+      </a>
+      <a href={url('/works')} class="bi center">
+        <span class="zh">作品集</span>
+        <span class="en" lang="en">Works</span>
+      </a>
+    </div>
+
+    <div class="legal">
+      <p>© {year} {site.name.zh}　作品圖片版權所有，未經同意請勿轉載。</p>
+      <p class="en" lang="en">All artworks © {site.name.en}. All rights reserved.</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--line);
+    background: var(--ink-2);
+    padding: 72px 0 48px;
+  }
+  .inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 36px;
+  }
+  .name {
+    font-size: 20px;
+    letter-spacing: 0.3em;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(28px, 6vw, 64px);
+    font-size: 15px;
+  }
+  .links a {
+    transition: color 0.3s ease;
+  }
+  .links a:hover {
+    color: var(--gold);
+  }
+  .legal {
+    text-align: center;
+    font-size: 13px;
+    color: var(--mute);
+  }
+  .legal p.en {
+    font-size: calc(var(--en-ratio) * 13px);
+  }
+</style>

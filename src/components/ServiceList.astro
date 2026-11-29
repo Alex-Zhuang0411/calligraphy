@@ -1,0 +1,82 @@
+---
+import { url } from '../site.config';
+import { services } from '../data/services';
+---
+
+<ul class="services">
+  {
+    services.map((s) => (
+      <li>
+        <a href={url(`/works?c=${s.key}`)}>
+          <span class="no">{s.no}</span>
+          <div class="bi title">
+            <span class="zh">{s.zh}</span>
+            <span class="en" lang="en">{s.en}</span>
+          </div>
+          <p class="desc">{s.desc}</p>
+          <p class="en" lang="en">{s.descEn}</p>
+          <span class="more">
+            看作品 <span lang="en">View works</span> →
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .services {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  li {
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+    padding: clamp(32px, 4vw, 52px);
+    transition: background 0.4s ease;
+  }
+  a:hover {
+    background: var(--ink-3);
+  }
+  .no {
+    color: var(--gold);
+    font-size: 15px;
+    letter-spacing: 0.3em;
+  }
+  .title {
+    font-size: 24px;
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .desc {
+    color: var(--ivory);
+    opacity: 0.85;
+  }
+  .more {
+    margin-top: auto;
+    padding-top: 18px;
+    font-size: 14px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+  }
+  .more span {
+    font-family: var(--en);
+    font-size: calc(var(--en-ratio) * 1em);
+  }
+  @media (max-width: 860px) {
+    .services {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
