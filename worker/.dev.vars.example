@@ -17,5 +17,8 @@ LOGI_HASH_IV=h1ONHk4P4yqbl5LK
 SENDER_NAME=測試寄件
 SENDER_PHONE=0912345678
 
-# 訂單後台密碼（帳號固定是 admin）
-ADMIN_PASSWORD=change-me
+# 訂單後台密碼（帳號固定是 admin，至少 12 個字元）
+ADMIN_PASSWORD=local-test-password
+
+# Cloudflare Turnstile 官方測試密鑰（永遠通過）
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA

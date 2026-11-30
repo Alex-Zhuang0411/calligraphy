@@ -25,6 +25,12 @@ export const shop = {
 
   // 單一品項最多買幾份
   maxQtyPerItem: 10,
+
+  // 客人個資（姓名、手機、Email、備註）在訂單建立後保留幾天，之後自動去識別化
+  piiRetentionDays: 90,
+
+  // Cloudflare Turnstile 機器人驗證的「網站金鑰」（公開的那組），留空就不啟用
+  turnstileSiteKey: '',
 };
 
 /** 取貨超商（綠界 C2C 店到店） */

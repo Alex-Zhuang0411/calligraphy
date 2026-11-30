@@ -30,6 +30,7 @@ const year = new Date().getFullYear();
     <div class="legal">
       <p>© {year} {site.name.zh}　作品圖片版權所有，未經同意請勿轉載。</p>
       <p class="en" lang="en">All artworks © {site.name.en}. All rights reserved.</p>
+      <p class="policy"><a href={url('/privacy')}>隱私權政策 <span lang="en">Privacy</span></a></p>
     </div>
   </div>
 </footer>
@@ -70,5 +71,18 @@ const year = new Date().getFullYear();
   }
   .legal p.en {
     font-size: calc(var(--en-ratio) * 13px);
+  }
+  .policy {
+    margin-top: 14px;
+  }
+  .policy a {
+    color: var(--mute);
+    transition: color 0.3s ease;
+  }
+  .policy a:hover {
+    color: var(--gold);
+  }
+  .policy span {
+    font-family: var(--en);
   }
 </style>

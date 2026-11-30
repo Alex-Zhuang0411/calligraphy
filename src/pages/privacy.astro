@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import Bi from '../components/Bi.astro';
+import { site, contactUrl } from '../site.config';
+import { shop } from '../data/shop';
+
+// TODO：條文為一般性範本，正式上線前請自行確認是否符合你的實際作法
+const updated = '2026 年 11 月 30 日';
+---
+
+<Base title="隱私權政策" description={`${site.name.zh} 如何蒐集、使用與保護你的個人資料。`}>
+  <section class="section">
+    <div class="container policy">
+      <Bi as="h1" class="section-title" zh="隱私權政策" en="Privacy Policy" />
+      <p class="updated">最後更新：{updated}</p>
+
+      <p>
+        {site.name.zh}（以下稱「本站」）依《個人資料保護法》第 8 條，說明你在本站下單時，我們如何蒐集、處理與利用你的個人資料。
+      </p>
+      <p class="en" lang="en">This page explains how we collect and use your personal data when you place an order, under Taiwan's Personal Data Protection Act.</p>
+
+      <h2>一、蒐集的資料</h2>
+      <ul>
+        <li>收件人姓名、手機號碼、Email（選填）、備註（選填）</li>
+        <li>你選擇的取貨超商門市</li>
+        <li>訂購品項與金額</li>
+      </ul>
+      <p>
+        <strong>信用卡資料不會經過本站。</strong>卡號、有效期限與安全碼都只在綠界科技的付款頁面輸入，由綠界依信用卡產業資料安全標準（PCI DSS）處理，本站無法取得。
+      </p>
+      <p class="en" lang="en">We never see your card details — they are entered only on ECPay's payment page.</p>
+
+      <h2>二、使用目的</h2>
+      <p>僅用於處理你的訂單：建立超商寄件單、收款、寄送、到店通知，以及訂單相關的聯繫與售後服務。不會用於行銷，也不會出售或提供給與訂單無關的第三方。</p>
+      <p class="en" lang="en">Used only to fulfil and support your order. Never sold or used for marketing.</p>
+
+      <h2>三、提供對象</h2>
+      <ul>
+        <li><strong>綠界科技</strong>：處理付款、超商物流與代收貨款</li>
+        <li><strong>統一超商、全家便利商店、萊爾富</strong>：配送與取貨通知</li>
+        <li><strong>Cloudflare</strong>：本站訂單系統的主機服務，資料經加密傳輸</li>
+      </ul>
+
+      <h2>四、保存期間</h2>
+      <p>
+        姓名、手機、Email 與備註在訂單成立後 <strong>{shop.piiRetentionDays} 天</strong>自動去識別化（例如「王○○」「0912***678」）；未完成付款的訂單則於 7 天後去識別化。
+        訂單編號、品項與金額會保留，作為帳務紀錄。
+      </p>
+      <p class="en" lang="en">Your name, phone, email and notes are automatically anonymised {shop.piiRetentionDays} days after the order.</p>
+
+      <h2>五、你的權利</h2>
+      <p>
+        你可以隨時請求查詢、閱覽、複製、補充或更正你的資料，或要求停止使用、刪除。請透過<a href={contactUrl} target="_blank" rel="noopener">私訊</a>告訴我們訂單編號，我們會盡快處理。
+        已出貨但尚未取貨的訂單，刪除資料可能導致無法完成取貨。
+      </p>
+      <p class="en" lang="en">You may ask to view, correct or delete your data at any time — just message us with your order number.</p>
+
+      <h2>六、不提供資料的影響</h2>
+      <p>超商寄件必須有收件人姓名與手機，若不提供，將無法完成線上訂購；你仍可以透過私訊與我們聯繫訂購。</p>
+
+      <h2>七、資料安全</h2>
+      <p>網站全程使用 HTTPS 加密；訂單後台需密碼登入並限制錯誤次數；付款與物流金鑰僅存放於加密的伺服器環境變數中。</p>
+
+      <h2>八、政策修訂</h2>
+      <p>本政策如有修改，將公告於本頁並更新日期。</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .policy {
+    max-width: 780px;
+  }
+  .updated {
+    color: var(--mute);
+    font-size: 13px;
+    margin: -24px 0 32px;
+  }
+  h2 {
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    margin: 44px 0 14px;
+  }
+  p + p:not(.en) {
+    margin-top: 1em;
+  }
+  ul {
+    margin: 0 0 1em;
+    padding-left: 1.3em;
+  }
+  li {
+    margin: 0.3em 0;
+  }
+  li::marker {
+    color: var(--gold);
+  }
+  strong {
+    font-weight: 500;
+    color: var(--gold-bright);
+  }
+  a {
+    color: var(--gold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

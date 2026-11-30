@@ -15,3 +15,13 @@ ECPAY_ENV = "stage"
 [[kv_namespaces]]
 binding = "ORDERS"
 id = "REPLACE_WITH_KV_ID"
+
+# 每個 IP 每分鐘最多送出 5 次訂單（namespace_id 是自訂的編號，帳號內不重複即可）
+[[ratelimits]]
+name = "ORDER_LIMITER"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
+
+# 每天台灣時間 03:00 自動清除過期個資
+[triggers]
+crons = ["0 19 * * *"]

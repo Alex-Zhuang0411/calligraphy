@@ -3,7 +3,9 @@
 // 負責：超商門市地圖、建立訂單、信用卡付款、建立超商寄件單、訂單後台
 // 金額一律以 src/data/shop.ts 重新計算，不相信網頁送來的金額。
 // ───────────────────────────────────────────────
+import { createHash, timingSafeEqual } from 'node:crypto';
 import {
+  shop,
   priceOrder,
   isClosed,
   validPhone,
@@ -16,6 +18,8 @@ import { autoPostPage, checkMac, endpoints, newOrderNo, twDate, verifyMac } from
 
 interface Env {
   ORDERS: KVNamespace;
+  ORDER_LIMITER?: RateLimit; // 每個 IP 每分鐘下單次數限制（wrangler.toml 的 ratelimits）
+  TURNSTILE_SECRET?: string; // Cloudflare Turnstile 機器人驗證的密鑰（有設才會檢查）
   SITE_URL: string; // 網站網址，例如 https://alex-zhuang0411.github.io/calligraphy
   ECPAY_ENV: 'stage' | 'prod';
   PAY_MERCHANT_ID: string;
@@ -44,8 +48,18 @@ interface Order {
   status: Status;
   logistics?: { id?: string; paymentNo?: string; validationNo?: string; status?: string; message?: string };
   tradeNo?: string; // 綠界金流交易編號
+  anonymized?: boolean; // 個資已去識別化
   log: string[];
 }
+
+const clientIp = (req: Request) => req.headers.get('CF-Connecting-IP') ?? '';
+
+/** 每個 IP 每天最多送出幾次訂單（擋大量假訂單） */
+const DAILY_ORDER_LIMIT = 20;
+/** 後台密碼連續錯幾次就鎖 15 分鐘 */
+const ADMIN_MAX_FAILS = 5;
+/** 沒付款的信用卡訂單，幾天後清掉個資 */
+const UNPAID_RETENTION_DAYS = 7;
 
 const workerUrl = (req: Request) => new URL(req.url).origin;
 const siteUrl = (env: Env) => env.SITE_URL.replace(/\/$/, '');
@@ -64,8 +78,8 @@ function cors(env: Env, req: Request) {
 
 const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } });
-const html = (body: string, status = 200) =>
-  new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+const html = (body: string, status = 200, headers: HeadersInit = {}) =>
+  new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...headers } });
 const redirect = (to: string) => new Response(null, { status: 303, headers: { Location: to } });
 
 async function formParams(req: Request) {
@@ -194,6 +208,11 @@ async function handleMapReply(env: Env, req: Request) {
 /** POST /order（JSON）→ 建立訂單 */
 async function handleOrder(env: Env, req: Request) {
   if (isClosed()) return json({ ok: false, error: '本季已截止收單' }, 400);
+  // 每個 IP 每分鐘最多送出幾次（wrangler.toml 的 ratelimits 設定）
+  if (env.ORDER_LIMITER) {
+    const { success } = await env.ORDER_LIMITER.limit({ key: clientIp(req) || 'unknown' });
+    if (!success) return json({ ok: false, error: '送出太頻繁，請稍候一分鐘再試' }, 429);
+  }
   let body: any;
   try {
     body = await req.json();
@@ -220,6 +239,24 @@ async function handleOrder(env: Env, req: Request) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Email 格式不正確');
   if (payment === 'cod' && priced.total > 20000) errors.push('取貨付款金額上限為 20,000 元');
   if (errors.length) return json({ ok: false, error: errors.join('、') }, 400);
+
+  // 機器人驗證（Cloudflare Turnstile）
+  const ip = clientIp(req);
+  if (env.TURNSTILE_SECRET) {
+    const token = String(body.turnstile ?? '');
+    if (!token) return json({ ok: false, error: '請稍候完成機器人驗證後再送出' }, 400);
+    const form = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token });
+    if (ip) form.set('remoteip', ip);
+    const v = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    const result = (await v.json()) as { success?: boolean };
+    if (!result.success) return json({ ok: false, error: '機器人驗證失敗，請重新整理頁面再試' }, 400);
+  }
+
+  // 同一個 IP 每天下單次數上限
+  const dayKey = `rl:${ip || 'unknown'}:${twDate().slice(0, 10)}`;
+  const today = Number((await env.ORDERS.get(dayKey)) ?? 0);
+  if (today >= DAILY_ORDER_LIMIT) return json({ ok: false, error: '今天的下單次數已達上限，請私訊我們協助' }, 429);
+  await env.ORDERS.put(dayKey, String(today + 1), { expirationTtl: 2 * 86400 });
 
   const o: Order = {
     no: newOrderNo(),
@@ -302,12 +339,53 @@ async function handleLogisticsNotify(env: Env, req: Request) {
 
 // ── 訂單後台（帳號 admin，密碼 ADMIN_PASSWORD）─────────
 
-function authorized(env: Env, req: Request) {
-  const h = req.headers.get('Authorization') ?? '';
-  if (!h.startsWith('Basic ') || !env.ADMIN_PASSWORD) return false;
-  const [user, pass] = atob(h.slice(6)).split(/:(.*)/s);
-  return user === 'admin' && pass === env.ADMIN_PASSWORD;
+/** 固定時間比對，避免從回應時間猜出密碼 */
+function safeEqual(a: string, b: string) {
+  const ha = createHash('sha256').update(a).digest();
+  const hb = createHash('sha256').update(b).digest();
+  return timingSafeEqual(ha, hb);
 }
+
+function decodeBasic(h: string) {
+  try {
+    const raw = Uint8Array.from(atob(h.slice(6)), (c) => c.charCodeAt(0));
+    const [user, pass = ''] = new TextDecoder().decode(raw).split(/:(.*)/s);
+    return { user, pass };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 後台登入檢查
+ * - 密碼少於 12 字元時，後台直接停用
+ * - 同一個 IP 連續錯 5 次，鎖 15 分鐘
+ */
+async function adminAuth(env: Env, req: Request): Promise<'ok' | 'ask' | 'locked' | 'disabled'> {
+  if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 12) return 'disabled';
+  const failKey = `fail:${clientIp(req) || 'unknown'}`;
+  const fails = Number((await env.ORDERS.get(failKey)) ?? 0);
+  if (fails >= ADMIN_MAX_FAILS) return 'locked';
+
+  const h = req.headers.get('Authorization') ?? '';
+  if (!h.startsWith('Basic ')) return 'ask';
+  const cred = decodeBasic(h);
+  if (cred && safeEqual(cred.user, 'admin') && safeEqual(cred.pass, env.ADMIN_PASSWORD)) {
+    if (fails) await env.ORDERS.delete(failKey);
+    return 'ok';
+  }
+  await env.ORDERS.put(failKey, String(fails + 1), { expirationTtl: 15 * 60 });
+  return 'ask';
+}
+
+/** 後台頁面的安全標頭：不快取、不能被嵌入、不被搜尋引擎收錄 */
+const adminHeaders = {
+  'Cache-Control': 'no-store',
+  'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+};
 
 const statusLabel: Record<Status, string> = {
   pending_payment: '等待付款',
@@ -318,10 +396,16 @@ const statusLabel: Record<Status, string> = {
 };
 
 async function handleAdmin(env: Env, req: Request) {
-  if (!authorized(env, req))
-    return new Response('需要登入', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="orders", charset="UTF-8"' } });
+  const auth = await adminAuth(env, req);
+  const text = (body: string, status: number, extra: HeadersInit = {}) =>
+    new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...adminHeaders, ...extra } });
+  if (auth === 'disabled') return text('後台未啟用：請把 ADMIN_PASSWORD 設成至少 12 個字元', 503);
+  if (auth === 'locked') return text('密碼錯誤次數過多，請 15 分鐘後再試', 429);
+  if (auth === 'ask') return text('需要登入', 401, { 'WWW-Authenticate': 'Basic realm="orders", charset="UTF-8"' });
 
   if (req.method === 'POST') {
+    // 只接受從後台頁面本身送出的表單（防 CSRF）
+    if (req.headers.get('Origin') !== workerUrl(req)) return text('來源不符', 403);
     const p = await formParams(req);
     const o = await getOrder(env, p.no);
     if (o && (o.status === 'shipping_failed' || o.status === 'paid')) await createShipment(env, req, o);
@@ -354,10 +438,56 @@ async function handleAdmin(env: Env, req: Request) {
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid rgba(200,169,106,.22);padding:10px;text-align:left;vertical-align:top}th{color:#c8a96a;font-weight:400}
 small{color:#9a9384}b{color:#e4cc96}.shipping_failed td,.payment_failed td{background:rgba(180,60,40,.12)}.pending_payment td{opacity:.55}button{background:#c8a96a;border:0;padding:6px 12px;margin-top:6px;cursor:pointer}</style></head>
 <body><h1>訂單 ${orders.length} 筆 ${env.ECPAY_ENV === 'stage' ? '<small>（測試環境）</small>' : ''}</h1>
-<table><tr><th>訂單</th><th>商品</th><th>金額</th><th>收件人</th><th>取貨門市</th><th>狀態</th><th>備註</th></tr>${rows}</table></body></html>`);
+<table><tr><th>訂單</th><th>商品</th><th>金額</th><th>收件人</th><th>取貨門市</th><th>狀態</th><th>備註</th></tr>${rows}</table></body></html>`, 200, adminHeaders);
+}
+
+// ── 個資保存期限：每天自動把過期訂單的個資去識別化 ─────────
+
+const twTime = (s: string) => new Date(`${s.replace(/\//g, '-').replace(' ', 'T')}+08:00`).getTime();
+
+function anonymize(o: Order) {
+  const n = o.customer.name;
+  o.customer = {
+    name: n ? n[0] + '○'.repeat(Math.max(1, n.length - 1)) : '',
+    phone: o.customer.phone ? `${o.customer.phone.slice(0, 4)}***${o.customer.phone.slice(-3)}` : '',
+    email: '',
+    note: '',
+  };
+  o.anonymized = true;
+  o.log.push(`${twDate()} 個資已去識別化`);
+}
+
+/**
+ * 已成立的訂單：建立後 shop.piiRetentionDays 天
+ * 沒付款的信用卡訂單：建立後 7 天
+ * 只清姓名、手機、Email、備註；訂單編號、品項、金額保留供對帳
+ */
+async function purgePersonalData(env: Env, now = Date.now()) {
+  let cursor: string | undefined;
+  let count = 0;
+  do {
+    const page = await env.ORDERS.list({ prefix: 'order:', cursor });
+    for (const k of page.keys) {
+      const o = await env.ORDERS.get<Order>(k.name, 'json');
+      if (!o || o.anonymized) continue;
+      const unpaid = o.status === 'pending_payment' || o.status === 'payment_failed';
+      const days = unpaid ? UNPAID_RETENTION_DAYS : shop.piiRetentionDays;
+      if (now - twTime(o.createdAt) >= days * 86400_000) {
+        anonymize(o);
+        await saveOrder(env, o);
+        count++;
+      }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return count;
 }
 
 export default {
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(purgePersonalData(env).then((n) => console.log(`去識別化 ${n} 筆訂單`)));
+  },
+
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     const h = cors(env, req);

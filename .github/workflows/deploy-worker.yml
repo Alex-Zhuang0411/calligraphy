@@ -56,6 +56,7 @@ jobs:
             SENDER_NAME
             SENDER_PHONE
             ADMIN_PASSWORD
+            TURNSTILE_SECRET
         env:
           PAY_MERCHANT_ID: ${{ secrets.PAY_MERCHANT_ID }}
           PAY_HASH_KEY: ${{ secrets.PAY_HASH_KEY }}
@@ -66,3 +67,4 @@ jobs:
           SENDER_NAME: ${{ secrets.SENDER_NAME }}
           SENDER_PHONE: ${{ secrets.SENDER_PHONE }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
