@@ -1,0 +1,679 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../../layouts/Base.astro';
+import Bi from '../../components/Bi.astro';
+import { shop, products, stores, payments } from '../../data/shop';
+
+const imgs = import.meta.glob<{ default: ImageMetadata }>('../../assets/works/*.jpg', { eager: true });
+const imgFor = (key: string) => imgs[`../../assets/works/${key}.jpg`]?.default;
+
+const [y, m, d] = shop.orderDeadline.split('-').map(Number);
+const deadline = `${m}/${d}`;
+const config = {
+  api: shop.api,
+  products: products.map((p) => ({ id: p.id, name: p.name.zh, price: p.price, soldOut: !!p.soldOut })),
+  shippingFee: shop.shippingFee,
+  threshold: shop.freeShippingThreshold,
+  max: shop.maxQtyPerItem,
+  deadline: shop.orderDeadline,
+  stores: stores.map((s) => ({ id: s.id, zh: s.zh })),
+};
+---
+
+<Base title="春聯選購" description={`${shop.season.zh}｜滿 ${shop.freeShippingThreshold} 免運，超商取貨付款或信用卡付款。`}>
+  <section class="section intro">
+    <div class="container">
+      <Bi as="h1" class="section-title" zh={shop.season.zh} en={shop.season.en} />
+      <ul class="facts">
+        <li class="bi"><span class="zh">手寫・每份皆為原件</span><span class="en" lang="en">Hand-written originals</span></li>
+        <li class="bi"><span class="zh">滿 NT${shop.freeShippingThreshold} 免運</span><span class="en" lang="en">Free shipping over NT${shop.freeShippingThreshold}</span></li>
+        <li class="bi"><span class="zh">超商取貨付款・信用卡</span><span class="en" lang="en">Pay at store or by card</span></li>
+        <li class="bi"><span class="zh">{deadline} 截止收單</span><span class="en" lang="en">Orders close {deadline}/{y}</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container shop" id="shop" data-config={JSON.stringify(config)}>
+      <div class="products">
+        {
+          products.map((p) => {
+            const img = imgFor(p.image);
+            return (
+              <article class:list={['product', { sold: p.soldOut }]} data-id={p.id}>
+                <div class="frame">
+                  {img && <Image src={img} alt={p.name.zh} widths={[360, 720]} sizes="(max-width: 700px) 90vw, 340px" />}
+                  {p.soldOut && <span class="badge">已售完 <span lang="en">Sold out</span></span>}
+                </div>
+                <div class="info">
+                  <div class="bi name">
+                    <span class="zh">{p.name.zh}</span>
+                    <span class="en" lang="en">{p.name.en}</span>
+                  </div>
+                  <p class="price" lang="en">NT$ {p.price.toLocaleString()}</p>
+                  {p.desc && <p class="desc">{p.desc.zh}</p>}
+                  <p class="contents">內容：{p.contents.join('、')}</p>
+                  {p.size && <p class="contents">尺寸：{p.size}</p>}
+                  {!p.soldOut && (
+                    <div class="qty" role="group" aria-label={`${p.name.zh} 數量`}>
+                      <button type="button" data-step="-1" aria-label="減少">−</button>
+                      <output>0</output>
+                      <button type="button" data-step="1" aria-label="增加">＋</button>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })
+        }
+      </div>
+
+      <form class="checkout" id="checkout" novalidate>
+        <Bi as="h2" class="co-title" zh="訂單" en="Your Order" />
+
+        <div class="summary">
+          <ul class="lines"><li class="empty">尚未選擇商品</li></ul>
+          <div class="row"><span>小計</span><span data-subtotal>NT$ 0</span></div>
+          <div class="row"><span>運費</span><span data-shipping>—</span></div>
+          <p class="hint" data-hint></p>
+          <div class="row total"><span>總計</span><span data-total>NT$ 0</span></div>
+        </div>
+
+        <fieldset>
+          <legend class="bi"><span class="zh">付款方式</span><span class="en" lang="en">Payment</span></legend>
+          {
+            payments.map((p, i) => (
+              <label class="opt">
+                <input type="radio" name="payment" value={p.id} checked={i === 0} />
+                <span class="bi">
+                  <span class="zh">{p.zh}</span>
+                  <span class="en" lang="en">{p.en}</span>
+                </span>
+              </label>
+            ))
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend class="bi"><span class="zh">取貨門市</span><span class="en" lang="en">Pickup Store</span></legend>
+          <div class="stores">
+            {
+              stores.map((s, i) => (
+                <label class="chip">
+                  <input type="radio" name="storeType" value={s.id} checked={i === 0} />
+                  <span>{s.zh}</span>
+                </label>
+              ))
+            }
+          </div>
+          <div class="picked" data-picked hidden></div>
+          <button type="button" class="btn pick" data-pick>
+            <span>選擇門市</span>
+            <span class="en" lang="en">Choose a Store</span>
+          </button>
+        </fieldset>
+
+        <fieldset>
+          <legend class="bi"><span class="zh">收件人</span><span class="en" lang="en">Recipient</span></legend>
+          <label class="field">
+            <span>姓名 <small>需與證件相符，中文 2–5 字或英文 4–10 字母</small></span>
+            <input name="name" autocomplete="name" required maxlength="10" />
+          </label>
+          <label class="field">
+            <span>手機 <small>到店時會收到簡訊通知</small></span>
+            <input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09xxxxxxxx" required maxlength="10" />
+          </label>
+          <label class="field">
+            <span>Email <small>選填</small></span>
+            <input name="email" type="email" autocomplete="email" maxlength="100" />
+          </label>
+          <label class="field">
+            <span>備註 <small>選填</small></span>
+            <textarea name="note" rows="2" maxlength="300"></textarea>
+          </label>
+          <label class="hp" aria-hidden="true">網站<input name="website" tabindex="-1" autocomplete="off" /></label>
+        </fieldset>
+
+        <p class="error" role="alert" data-error hidden></p>
+        <button type="submit" class="btn solid submit" data-submit>
+          <span data-submit-zh>送出訂單</span>
+          <span class="en" lang="en" data-submit-en>Place Order</span>
+        </button>
+        <p class="fine">手寫作品每份略有不同，與照片會有些微差異。下單後約 3–5 天寄出，春節前訂單量大時可能稍晚。</p>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<script>
+  type Cfg = {
+    api: string;
+    products: { id: string; name: string; price: number; soldOut: boolean }[];
+    shippingFee: number;
+    threshold: number;
+    max: number;
+    deadline: string;
+    stores: { id: string; zh: string }[];
+  };
+  type Store = { type: string; id: string; name: string; address: string };
+  type State = {
+    qty: Record<string, number>;
+    payment: string;
+    storeType: string;
+    store: Store | null;
+    name: string;
+    phone: string;
+    email: string;
+    note: string;
+  };
+
+  const root = document.getElementById('shop')!;
+  const cfg: Cfg = JSON.parse(root.dataset.config!);
+  const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const api = (cfg.api || (isLocal ? 'http://localhost:8787' : '')).replace(/\/$/, '');
+  const form = document.getElementById('checkout') as HTMLFormElement;
+  const KEY = 'ssrs-order';
+  const money = (n: number) => `NT$ ${n.toLocaleString()}`;
+
+  const state: State = Object.assign(
+    { qty: {}, payment: 'cod', storeType: cfg.stores[0].id, store: null, name: '', phone: '', email: '', note: '' },
+    JSON.parse(sessionStorage.getItem(KEY) ?? '{}'),
+  );
+  const save = () => sessionStorage.setItem(KEY, JSON.stringify(state));
+
+  // 從綠界門市地圖回來時，網址會帶門市資料
+  const q = new URLSearchParams(location.search);
+  if (q.get('sid')) {
+    state.store = { type: q.get('stype') ?? '', id: q.get('sid') ?? '', name: q.get('sname') ?? '', address: q.get('saddr') ?? '' };
+    state.storeType = state.store.type || state.storeType;
+    save();
+    history.replaceState(null, '', location.pathname + '#checkout');
+  }
+
+  const closed = new Date() > new Date(`${cfg.deadline}T23:59:59+08:00`);
+
+  function price() {
+    const lines = cfg.products
+      .filter((p) => !p.soldOut && (state.qty[p.id] ?? 0) > 0)
+      .map((p) => ({ ...p, qty: state.qty[p.id], amount: p.price * state.qty[p.id] }));
+    const subtotal = lines.reduce((s, l) => s + l.amount, 0);
+    const shipping = subtotal === 0 || subtotal >= cfg.threshold ? 0 : cfg.shippingFee;
+    return { lines, subtotal, shipping, total: subtotal + shipping };
+  }
+
+  function render() {
+    document.querySelectorAll<HTMLElement>('.product').forEach((el) => {
+      const out = el.querySelector('output');
+      if (out) out.textContent = String(state.qty[el.dataset.id!] ?? 0);
+      el.classList.toggle('chosen', (state.qty[el.dataset.id!] ?? 0) > 0);
+    });
+    const r = price();
+    const ul = form.querySelector('.lines')!;
+    ul.innerHTML = '';
+    if (!r.lines.length) ul.innerHTML = '<li class="empty">尚未選擇商品</li>';
+    for (const l of r.lines) {
+      const li = document.createElement('li');
+      li.innerHTML = `<span></span><span>${money(l.amount)}</span>`;
+      li.firstElementChild!.textContent = `${l.name} × ${l.qty}`;
+      ul.append(li);
+    }
+    form.querySelector('[data-subtotal]')!.textContent = money(r.subtotal);
+    form.querySelector('[data-shipping]')!.textContent = r.subtotal === 0 ? '—' : r.shipping ? money(r.shipping) : '免運';
+    form.querySelector('[data-total]')!.textContent = money(r.total);
+    const hint = form.querySelector<HTMLElement>('[data-hint]')!;
+    hint.textContent = r.subtotal > 0 && r.shipping ? `再買 ${money(cfg.threshold - r.subtotal)} 即可免運` : '';
+
+    (form.elements.namedItem('payment') as RadioNodeList).value = state.payment;
+    (form.elements.namedItem('storeType') as RadioNodeList).value = state.storeType;
+    for (const k of ['name', 'phone', 'email', 'note'] as const) {
+      const el = form.elements.namedItem(k) as HTMLInputElement;
+      if (document.activeElement !== el) el.value = state[k];
+    }
+    const picked = form.querySelector<HTMLElement>('[data-picked]')!;
+    const s = state.store && state.store.type === state.storeType ? state.store : null;
+    picked.hidden = !s;
+    if (s) {
+      const label = cfg.stores.find((x) => x.id === s.type)?.zh ?? '';
+      picked.innerHTML = '<b></b><small></small>';
+      picked.querySelector('b')!.textContent = `${label} ${s.name}門市`;
+      picked.querySelector('small')!.textContent = s.address;
+    }
+    form.querySelector('[data-pick] span')!.textContent = s ? '更換門市' : '選擇門市';
+    form.querySelector('[data-submit-zh]')!.textContent = closed
+      ? '本季已截止收單'
+      : state.payment === 'credit'
+        ? '前往付款'
+        : '送出訂單';
+    form.querySelector('[data-submit-en]')!.textContent = closed ? 'Orders closed' : state.payment === 'credit' ? 'Pay by Card' : 'Place Order';
+    (form.querySelector('[data-submit]') as HTMLButtonElement).disabled = closed;
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const id = b.closest<HTMLElement>('.product')!.dataset.id!;
+      const n = Math.max(0, Math.min(cfg.max, (state.qty[id] ?? 0) + Number(b.dataset.step)));
+      state.qty[id] = n;
+      save();
+      render();
+    }),
+  );
+
+  form.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === 'payment') state.payment = t.value;
+    else if (t.name === 'storeType') state.storeType = t.value;
+    else if (t.name in state) (state as any)[t.name] = t.value;
+    save();
+    render();
+  });
+
+  function showError(msg: string) {
+    const el = form.querySelector<HTMLElement>('[data-error]')!;
+    el.textContent = msg;
+    el.hidden = !msg;
+    if (msg) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  form.querySelector('[data-pick]')!.addEventListener('click', () => {
+    if (!api) return showError('線上下單即將開放，目前請先私訊訂購。');
+    const mobile = matchMedia('(max-width: 820px)').matches ? 1 : 0;
+    location.href = `${api}/map?type=${state.storeType}&cod=${state.payment === 'cod' ? 1 : 0}&mobile=${mobile}`;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showError('');
+    const r = price();
+    const errs: string[] = [];
+    if (!r.lines.length) errs.push('請先選擇商品數量');
+    const s = state.store && state.store.type === state.storeType ? state.store : null;
+    if (!s) errs.push('請選擇取貨門市');
+    const name = state.name.trim();
+    if (!/^[一-鿿]{2,5}$/.test(name) && !/^[A-Za-z]{4,10}$/.test(name)) errs.push('收件人姓名需為中文 2–5 字或英文 4–10 字母');
+    if (!/^09\d{8}$/.test(state.phone.trim())) errs.push('手機需為 09 開頭共 10 碼');
+    if (errs.length) return showError(errs.join('、'));
+    if (!api) return showError('線上下單即將開放，目前請先私訊訂購。');
+
+    const btn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    btn.disabled = true;
+    try {
+      const res = await fetch(`${api}/order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: r.lines.map((l) => ({ id: l.id, qty: l.qty })),
+          payment: state.payment,
+          store: s,
+          customer: { name, phone: state.phone.trim(), email: state.email.trim(), note: state.note.trim() },
+          website: (form.elements.namedItem('website') as HTMLInputElement).value,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '送出失敗');
+      sessionStorage.removeItem(KEY);
+      if (data.kind === 'credit') {
+        // 帶去綠界信用卡付款頁
+        const f = document.createElement('form');
+        f.method = 'post';
+        f.action = data.action;
+        for (const [k, v] of Object.entries(data.fields)) {
+          const i = document.createElement('input');
+          i.type = 'hidden';
+          i.name = k;
+          i.value = String(v);
+          f.append(i);
+        }
+        document.body.append(f);
+        f.submit();
+      } else {
+        location.href = `${location.pathname.replace(/\/$/, '')}/thanks/?r=cod&o=${encodeURIComponent(data.orderNo)}`;
+      }
+    } catch (err) {
+      showError(err instanceof Error ? err.message : '送出失敗，請稍後再試');
+      btn.disabled = false;
+    }
+  });
+
+  render();
+  if (location.hash === '#checkout') form.scrollIntoView({ block: 'start' });
+</script>
+
+<style>
+  .intro {
+    padding-bottom: clamp(32px, 5vw, 56px);
+  }
+  .intro :global(.section-title) {
+    margin-bottom: 32px;
+  }
+  .facts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 40px;
+    color: var(--ivory);
+    font-size: 15px;
+  }
+  .facts li {
+    padding-left: 18px;
+    position: relative;
+  }
+  .facts li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.75em;
+    width: 5px;
+    height: 5px;
+    border: 1px solid var(--gold);
+    transform: rotate(45deg);
+  }
+  .facts .en {
+    color: var(--mute);
+  }
+
+  .shop {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: clamp(32px, 5vw, 64px);
+    align-items: start;
+  }
+  .products {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(24px, 3vw, 40px);
+  }
+  .product {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    background: var(--ink-3);
+    border: 1px solid var(--line);
+    padding: 24px;
+    transition: border-color 0.3s ease;
+  }
+  .product.chosen .frame {
+    border-color: var(--gold);
+  }
+  .frame :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .sold .frame :global(img) {
+    opacity: 0.35;
+  }
+  .badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: var(--ink);
+    background: var(--gold);
+    padding: 2px 10px;
+  }
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .name {
+    font-size: 17px;
+  }
+  .price {
+    font-family: var(--en);
+    font-size: 20px;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+  }
+  .desc {
+    font-size: 14px;
+  }
+  .contents {
+    font-size: 13px;
+    color: var(--mute);
+  }
+  .qty {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-top: 10px;
+    border: 1px solid var(--line);
+  }
+  .qty button {
+    width: 40px;
+    height: 40px;
+    background: none;
+    border: 0;
+    color: var(--gold);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .qty button:hover {
+    background: rgba(200, 169, 106, 0.12);
+  }
+  .qty output {
+    min-width: 36px;
+    text-align: center;
+    font-size: 16px;
+  }
+  .price {
+    font-variant-numeric: lining-nums;
+  }
+
+  .checkout {
+    position: sticky;
+    top: 100px;
+    background: var(--ink-2);
+    border: 1px solid var(--line);
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .checkout :global(.co-title) {
+    font-size: 1.3rem;
+    letter-spacing: 0.2em;
+  }
+  .summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .lines {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .lines :global(li) {
+    display: flex;
+    justify-content: space-between;
+  }
+  .lines :global(.empty) {
+    color: var(--mute);
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+  }
+  .row.total {
+    font-size: 17px;
+    color: var(--gold);
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    margin-top: 4px;
+  }
+  .hint {
+    font-size: 13px;
+    color: var(--gold-bright);
+  }
+  .hint:empty {
+    display: none;
+  }
+
+  fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  legend {
+    font-size: 15px;
+    color: var(--gold);
+    margin-bottom: 12px;
+    padding: 0;
+  }
+  .opt {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .opt:has(input:checked) {
+    border-color: var(--gold);
+    background: rgba(200, 169, 106, 0.06);
+  }
+  .opt .en {
+    color: var(--mute);
+  }
+  input[type='radio'] {
+    accent-color: var(--gold);
+  }
+  .stores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    cursor: pointer;
+  }
+  .chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .chip span {
+    display: inline-block;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .chip input:checked + span {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .chip input:focus-visible + span {
+    outline: 1px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+  .picked {
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    padding: 10px 14px;
+    border-left: 2px solid var(--gold);
+    background: rgba(200, 169, 106, 0.06);
+  }
+  .picked[hidden] {
+    display: none;
+  }
+  .picked :global(b) {
+    font-weight: 500;
+  }
+  .picked :global(small) {
+    color: var(--mute);
+  }
+  .pick {
+    cursor: pointer;
+    background: none;
+    font: inherit;
+    padding: 0.6em 1.4em;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .field small {
+    color: var(--mute);
+    font-size: 12px;
+    margin-left: 6px;
+  }
+  .field input,
+  .field textarea {
+    background: var(--ink);
+    border: 1px solid var(--line);
+    color: var(--ivory);
+    font: inherit;
+    padding: 10px 12px;
+    border-radius: 0;
+  }
+  .field input:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+  .hp {
+    position: absolute;
+    left: -9999px;
+  }
+  .error {
+    color: #e8a28f;
+    font-size: 14px;
+    border: 1px solid rgba(232, 162, 143, 0.4);
+    padding: 10px 14px;
+  }
+  .submit {
+    cursor: pointer;
+    font: inherit;
+    width: 100%;
+  }
+  .submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .fine {
+    font-size: 12px;
+    color: var(--mute);
+    line-height: 1.8;
+  }
+
+  @media (max-width: 1000px) {
+    .shop {
+      grid-template-columns: 1fr;
+    }
+    .checkout {
+      position: static;
+    }
+  }
+  @media (max-width: 560px) {
+    .products {
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .frame {
+      padding: 12px;
+    }
+    .checkout {
+      padding: 24px 18px;
+    }
+  }
+</style>

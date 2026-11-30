@@ -12,6 +12,12 @@
 | 服務項目文字、委託流程 | `src/data/services.ts` |
 | 關於我 | `src/pages/about.astro` |
 | 顏色、字體、字級 | `src/styles/global.css` |
+| 選購商品、價格、運費、免運門檻、截止日 | `src/data/shop.ts` |
+
+## 線上選購（綠界）
+
+選購頁在 `/shop`，付款與超商寄件由 `worker/` 裡的小程式處理（部署在 Cloudflare Workers）。
+上線步驟、出貨方式請看 [worker/README.md](worker/README.md)。
 
 ## 新增一件作品
 

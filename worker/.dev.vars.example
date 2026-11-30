@@ -1,0 +1,21 @@
+# 本機測試用：複製成 .dev.vars（不會上傳 GitHub）
+# 下面是綠界公開的「測試環境」帳號，不會真的扣款或寄件
+SITE_URL=http://localhost:4321/calligraphy
+ECPAY_ENV=stage
+
+# 金流（信用卡）測試特店
+PAY_MERCHANT_ID=3002607
+PAY_HASH_KEY=pwFHCqoQZGmho4w6
+PAY_HASH_IV=EkRm7iFT261dpevs
+
+# 物流（超商店到店 C2C）測試特店
+LOGI_MERCHANT_ID=2000933
+LOGI_HASH_KEY=XBERn1YOvpM9nfZc
+LOGI_HASH_IV=h1ONHk4P4yqbl5LK
+
+# 寄件人（正式上線時換成你自己的，用 wrangler secret 設定，不要寫進檔案）
+SENDER_NAME=測試寄件
+SENDER_PHONE=0912345678
+
+# 訂單後台密碼（帳號固定是 admin）
+ADMIN_PASSWORD=change-me

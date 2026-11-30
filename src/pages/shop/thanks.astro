@@ -1,0 +1,92 @@
+---
+import Base from '../../layouts/Base.astro';
+import ContactButton from '../../components/ContactButton.astro';
+import { url } from '../../site.config';
+---
+
+<Base title="訂單結果">
+  <section class="section">
+    <div class="container done">
+      <div class="ornament"><span></span></div>
+
+      <div class="msg" data-r="cod">
+        <h1 class="bi center"><span class="zh">訂單已成立</span><span class="en" lang="en">Order Received</span></h1>
+        <p>謝謝你的訂購！作品寄出後，超商會以簡訊通知你取貨，取貨時再付款即可。</p>
+        <p class="en" lang="en">Thank you! You'll get a text when it arrives at your store — pay on pickup.</p>
+      </div>
+
+      <div class="msg" data-r="paid">
+        <h1 class="bi center"><span class="zh">付款成功</span><span class="en" lang="en">Payment Complete</span></h1>
+        <p>謝謝你的訂購！作品寄出後，超商會以簡訊通知你取貨。</p>
+        <p class="en" lang="en">Thank you! You'll get a text when it arrives at your store.</p>
+      </div>
+
+      <div class="msg" data-r="fail">
+        <h1 class="bi center"><span class="zh">付款未完成</span><span class="en" lang="en">Payment Not Completed</span></h1>
+        <p>這筆訂單沒有付款成功，也沒有扣款。你可以回到選購頁重新下單，或私訊我們協助。</p>
+        <p class="en" lang="en">The payment didn't go through and you weren't charged. Please try again or message us.</p>
+      </div>
+
+      <p class="no" data-no hidden>訂單編號 <b lang="en"></b></p>
+
+      <div class="actions">
+        <a class="btn" href={url('/shop')}><span>回到選購</span><span class="en" lang="en">Back to Shop</span></a>
+        <ContactButton />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const r = ['cod', 'paid', 'fail'].includes(q.get('r') ?? '') ? q.get('r')! : 'fail';
+  document.querySelectorAll<HTMLElement>('.msg').forEach((el) => (el.hidden = el.dataset.r !== r));
+  const no = q.get('o');
+  if (no && /^[A-Z0-9]{1,20}$/.test(no)) {
+    const el = document.querySelector<HTMLElement>('[data-no]')!;
+    el.querySelector('b')!.textContent = no;
+    el.hidden = false;
+  }
+</script>
+
+<style>
+  .done {
+    max-width: 640px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .msg[hidden] {
+    display: none;
+  }
+  h1 {
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    letter-spacing: 0.2em;
+    margin: 20px 0 10px;
+  }
+  .no {
+    color: var(--mute);
+    font-size: 14px;
+  }
+  .no b {
+    color: var(--gold);
+    font-family: var(--en);
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 24px;
+  }
+</style>

@@ -8,6 +8,7 @@ import ServiceList from '../components/ServiceList.astro';
 import WorkCard from '../components/WorkCard.astro';
 import { site, url } from '../site.config';
 import enso from '../assets/brand/enso-gold.png';
+import { shop, isClosed } from '../data/shop';
 
 const all = (await getCollection('works')).sort((a, b) => b.data.order - a.data.order);
 const featured = all.filter((w) => w.data.featured).slice(0, 3);
@@ -47,6 +48,20 @@ const heroWork = featured.find((w) => w.data.category === 'heartsutra') ?? featu
       }
     </div>
   </section>
+
+  {
+    shop.enabled && !isClosed() && (
+      <a class="promo" href={url('/shop')}>
+        <span class="container promo-inner">
+          <span class="bi">
+            <span class="zh">{shop.season.zh}　開放訂購中・滿 {shop.freeShippingThreshold} 免運</span>
+            <span class="en" lang="en">{shop.season.en} — now taking orders</span>
+          </span>
+          <span class="go">立即選購 <span lang="en">Shop</span> →</span>
+        </span>
+      </a>
+    )
+  }
 
   <!-- 服務 -->
   <section class="section">
@@ -161,6 +176,47 @@ const heroWork = featured.find((w) => w.data.category === 'heartsutra') ?? featu
     color: var(--mute);
     letter-spacing: 0.2em;
     text-align: right;
+  }
+
+  .promo {
+    display: block;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(90deg, rgba(200, 169, 106, 0.1), rgba(200, 169, 106, 0.02));
+    transition: background 0.3s ease;
+  }
+  .promo:hover {
+    background: linear-gradient(90deg, rgba(200, 169, 106, 0.18), rgba(200, 169, 106, 0.05));
+  }
+  .promo-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding-top: 22px;
+    padding-bottom: 22px;
+    letter-spacing: 0.15em;
+  }
+  .promo .en {
+    color: var(--mute);
+  }
+  .go {
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .go span {
+    font-family: var(--en);
+    font-size: calc(var(--en-ratio) * 1em);
+  }
+  .promo + .section {
+    border-top: 0;
+  }
+  @media (max-width: 560px) {
+    .promo-inner {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
   }
 
   .head-row {

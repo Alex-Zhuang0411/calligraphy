@@ -1,0 +1,68 @@
+# 部署下單程式（Cloudflare Worker）
+# 還沒在 GitHub 設定 CLOUDFLARE_API_TOKEN 之前，這個流程會自動略過，不會報錯。
+name: Deploy shop worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - 'src/data/shop.ts'
+      - '.github/workflows/deploy-worker.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - name: 尚未設定 Cloudflare，略過
+        if: env.HAS_TOKEN != 'true'
+        run: echo "CLOUDFLARE_API_TOKEN 未設定，略過部署"
+
+      - uses: actions/checkout@v5
+        if: env.HAS_TOKEN == 'true'
+
+      - uses: actions/setup-node@v5
+        if: env.HAS_TOKEN == 'true'
+        with:
+          node-version: 24
+
+      - name: 安裝
+        if: env.HAS_TOKEN == 'true'
+        working-directory: worker
+        run: npm ci
+
+      - name: 檢查簽章算法
+        if: env.HAS_TOKEN == 'true'
+        working-directory: worker
+        run: npm test
+
+      - name: 部署
+        if: env.HAS_TOKEN == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          secrets: |
+            PAY_MERCHANT_ID
+            PAY_HASH_KEY
+            PAY_HASH_IV
+            LOGI_MERCHANT_ID
+            LOGI_HASH_KEY
+            LOGI_HASH_IV
+            SENDER_NAME
+            SENDER_PHONE
+            ADMIN_PASSWORD
+        env:
+          PAY_MERCHANT_ID: ${{ secrets.PAY_MERCHANT_ID }}
+          PAY_HASH_KEY: ${{ secrets.PAY_HASH_KEY }}
+          PAY_HASH_IV: ${{ secrets.PAY_HASH_IV }}
+          LOGI_MERCHANT_ID: ${{ secrets.LOGI_MERCHANT_ID }}
+          LOGI_HASH_KEY: ${{ secrets.LOGI_HASH_KEY }}
+          LOGI_HASH_IV: ${{ secrets.LOGI_HASH_IV }}
+          SENDER_NAME: ${{ secrets.SENDER_NAME }}
+          SENDER_PHONE: ${{ secrets.SENDER_PHONE }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}

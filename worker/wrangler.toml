@@ -1,0 +1,17 @@
+# 上善若水 下單程式（Cloudflare Worker）設定
+name = "calligraphy-shop"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# 網站網址（最後不要加 /）
+SITE_URL = "https://alex-zhuang0411.github.io/calligraphy"
+# stage = 綠界測試環境；正式收錢時改成 prod
+ECPAY_ENV = "stage"
+
+# 訂單存放處。第一次部署前執行：npx wrangler kv namespace create ORDERS
+# 再把它給你的 id 貼到下面
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "REPLACE_WITH_KV_ID"

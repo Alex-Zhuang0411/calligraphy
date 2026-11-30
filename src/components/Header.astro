@@ -2,10 +2,12 @@
 import { Image } from 'astro:assets';
 import { site, url, contactUrl, contactLabel } from '../site.config';
 import seal from '../assets/brand/seal.png';
+import { shop } from '../data/shop';
 
 const nav = [
   { href: '/', zh: '首頁', en: 'Home' },
   { href: '/works', zh: '作品', en: 'Works' },
+  ...(shop.enabled ? [{ href: '/shop', zh: '選購', en: 'Shop' }] : []),
   { href: '/services', zh: '服務', en: 'Services' },
   { href: '/about', zh: '關於', en: 'About' },
 ];
