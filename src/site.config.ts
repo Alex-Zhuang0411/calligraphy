@@ -3,8 +3,8 @@
 // ───────────────────────────────────────────────
 
 export const site = {
-  // 網站名稱（暫定，之後換成你的字號或工作室名稱）
-  name: { zh: '莊 · 書法', en: 'Zhuang Calligraphy' },
+  // 網站名稱
+  name: { zh: '上善若水', en: 'Shang Shan Ruo Shui' },
 
   // 首頁大標語
   tagline: {

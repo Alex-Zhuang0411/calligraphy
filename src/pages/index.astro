@@ -7,6 +7,7 @@ import ContactButton from '../components/ContactButton.astro';
 import ServiceList from '../components/ServiceList.astro';
 import WorkCard from '../components/WorkCard.astro';
 import { site, url } from '../site.config';
+import enso from '../assets/brand/enso-gold.png';
 
 const all = (await getCollection('works')).sort((a, b) => b.data.order - a.data.order);
 const featured = all.filter((w) => w.data.featured).slice(0, 3);
@@ -17,6 +18,7 @@ const heroWork = featured.find((w) => w.data.category === 'heartsutra') ?? featu
   <!-- 主視覺 -->
   <section class="hero">
     <div class="glow" aria-hidden="true"></div>
+    <Image class="enso" src={enso} alt="" width={490} loading="eager" aria-hidden="true" />
     <div class="container hero-inner">
       <div class="hero-text">
         <p class="kicker reveal">書法代寫 · <span lang="en">Calligraphy Commissions</span></p>
@@ -92,6 +94,16 @@ const heroWork = featured.find((w) => w.data.category === 'heartsutra') ?? featu
     background:
       radial-gradient(60% 50% at 78% 45%, rgba(200, 169, 106, 0.14), transparent 70%),
       radial-gradient(40% 40% at 10% 90%, rgba(200, 169, 106, 0.06), transparent 70%);
+    pointer-events: none;
+  }
+  .hero :global(.enso) {
+    position: absolute;
+    top: 50%;
+    right: max(-60px, calc((100vw - var(--max)) / 2 - 40px));
+    width: min(720px, 62vw);
+    height: auto;
+    transform: translateY(-46%);
+    opacity: 0.22;
     pointer-events: none;
   }
   .hero-inner {
@@ -197,6 +209,14 @@ const heroWork = featured.find((w) => w.data.category === 'heartsutra') ?? featu
   }
 
   @media (max-width: 900px) {
+    .hero :global(.enso) {
+      top: auto;
+      bottom: 0;
+      right: -20%;
+      width: 110vw;
+      transform: none;
+      opacity: 0.16;
+    }
     .hero-inner {
       grid-template-columns: 1fr;
     }

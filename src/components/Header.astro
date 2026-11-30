@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import { site, url, contactUrl, contactLabel } from '../site.config';
+import seal from '../assets/brand/seal.png';
 
 const nav = [
   { href: '/', zh: '首頁', en: 'Home' },
@@ -16,7 +18,7 @@ const isActive = (href: string) =>
 <header class="site-header">
   <div class="container bar">
     <a class="brand" href={url('/')} aria-label={site.name.zh}>
-      <span class="seal" aria-hidden="true">{site.name.zh.charAt(0)}</span>
+      <Image class="seal" src={seal} alt="" width={88} height={88} loading="eager" />
       <span class="bi">
         <span class="zh">{site.name.zh}</span>
         <span class="en" lang="en">{site.name.en}</span>
@@ -85,15 +87,9 @@ const isActive = (href: string) =>
     font-size: 17px;
     letter-spacing: 0.22em;
   }
-  .seal {
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--gold);
-    color: var(--gold);
-    font-size: 19px;
-    letter-spacing: 0;
+  .brand :global(.seal) {
+    width: 44px;
+    height: 44px;
   }
   .nav {
     display: flex;
